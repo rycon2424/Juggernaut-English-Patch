@@ -17,6 +17,12 @@ What it does:
      are logged as "JTCAP|_sys.<channel>|..." with numbers, links and names masked. Player chat is
      never translated or logged; item, monster and place names in links are translated everywhere.
   5. Recompiles the classes into hook/main.swf etc. and writes hook/hook.json.
+  6. Optional fight music (a mod, switched on in _Mods/mods/fight_music/mod.json): the game still
+     ships four battle tracks (modules/sounds/fight1-4.mp3) and the battle background sounds
+     (fightBg*.mp3), but nothing starts them any more. When the switch is on, managers.SoundManager
+     gets jtFightMusic() (random track, a different one each time, chained until the fight ends,
+     background sound underneath) and modules.fight.Fight calls it when a fight starts. The
+     game's own fight-volume slider and its fade-out at the end of a fight control it.
 The table itself is not built in here: apply.bat (translate_patch.py) puts it in each time,
 in place of the placeholder strings @@JT_TABLE@@ and @@JT_PATTERNS@@.
 
@@ -52,6 +58,94 @@ SOCK_CLASS = "managers.network.HandlerSocket"
 PLACEHOLDER = "@@JT_TABLE@@"
 PATTERNS = "@@JT_PATTERNS@@"
 HOOK_VERSION = 11
+SOUND_CLASS = "managers.SoundManager"
+FIGHT_CLASS = "modules.fight.Fight"
+MUSIC_SWITCH = GAME / "_Mods" / "mods" / "fight_music" / "mod.json"
+
+# Fight music, added to managers.SoundManager when the _Mods switch is on. It uses the class's own
+# fields: enabled, fightVolume, fightSoundsPlayed (FinishFightSounds() clears it and fades the
+# music out), fightSoundChannel, areaSound* and loadFightBgSound() (the background sound by size).
+MUSIC = r'''
+      private static const JT_FIGHT_MUSIC:Array = ["fight1.mp3","fight2.mp3","fight3.mp3","fight4.mp3"];
+
+      private static var jtLastTrack:int = -1;
+
+      private static var jtMusic:Sound;
+
+      private static var jtBgStarted:Boolean = false;
+
+      public static function jtFightMusic() : void
+      {
+         if(!enabled || fightVolume <= 0 || fightSoundsPlayed)
+         {
+            return;
+         }
+         if(PersManager.MyPers != null && PersManager.MyPers.Dead)
+         {
+            return;
+         }
+         fightSoundsPlayed = true;
+         jtBgStarted = false;
+         jtNextTrack();
+      }
+
+      private static function jtNextTrack() : void
+      {
+         var i:int = int(Math.floor(Math.random() * JT_FIGHT_MUSIC.length));
+         if(i == jtLastTrack)
+         {
+            i = (i + 1) % JT_FIGHT_MUSIC.length;
+         }
+         jtLastTrack = i;
+         jtMusic = new Sound();
+         jtMusic.addEventListener(Event.COMPLETE,jtTrackLoaded,false,0,true);
+         jtMusic.addEventListener(IOErrorEvent.IO_ERROR,jtTrackFailed,false,0,true);
+         jtMusic.load(new URLRequest(Config.swfPath + "modules/sounds/" + JT_FIGHT_MUSIC[i]));
+      }
+
+      private static function jtTrackLoaded(param1:Event) : void
+      {
+         if(!fightSoundsPlayed || param1.target != jtMusic)
+         {
+            return;
+         }
+         if(areaSoundsPlayed && !introSoundComplete && Boolean(areaSoundChannel))
+         {
+            areaSoundChannel.stop();
+            areaSoundChannel.dispatchEvent(new Event(Event.SOUND_COMPLETE));
+         }
+         fightSoundChannel = jtMusic.play();
+         if(fightSoundChannel)
+         {
+            fightSoundChannel.addEventListener(Event.SOUND_COMPLETE,jtTrackDone,false,0,true);
+         }
+         setFightChannelVolume(enabled ? fightVolume : 0);
+         if(!jtBgStarted)
+         {
+            jtBgStarted = true;
+            loadFightBgSound();
+         }
+      }
+
+      private static function jtTrackDone(param1:Event) : void
+      {
+         if(fightSoundsPlayed)
+         {
+            jtNextTrack();
+         }
+      }
+
+      private static function jtTrackFailed(param1:IOErrorEvent) : void
+      {
+      }
+'''
+
+# Added at the start of modules.fight.Fight.changeFightsStateHandler: start the music in a fight.
+FIGHT_CALL = r'''         if(StateManager.InBattle && !StateManager.BattleEnded)
+         {
+            SoundManager.jtFightMusic();
+         }
+'''
 
 JAVA_CANDIDATES = [
     os.environ.get("JT_JAVA", ""),
@@ -802,13 +896,47 @@ def add_hook(src: str) -> str:
     return src.replace(anchor, HOOK.replace("@@VER@@", str(HOOK_VERSION)), 1)
 
 
-def build(java: str, rel: str, tmp: Path) -> dict:
+def fight_music_on() -> bool:
+    """The switch in _Mods/mods/fight_music/mod.json ("enabled", on when missing). Off without the file."""
+    try:
+        return bool(json.loads(MUSIC_SWITCH.read_text(encoding="utf-8-sig")).get("enabled", True))
+    except (OSError, ValueError):
+        return False
+
+
+def add_music(src: str) -> str:
+    if "jtFightMusic" in src:
+        raise SystemExit("SoundManager already has the fight music.")
+    anchor = "   public class SoundManager\n   {\n"
+    if src.count(anchor) != 1:
+        raise SystemExit("SoundManager has changed: class start not found. The fight music needs updating.")
+    for field in ("fightSoundsPlayed", "fightSoundChannel", "loadFightBgSound", "setFightChannelVolume",
+                  "introSoundComplete", "areaSoundsPlayed"):
+        if field not in src:
+            raise SystemExit(f"SoundManager has changed: {field} not found. The fight music needs updating.")
+    if "import flash.events.IOErrorEvent;" not in src:
+        imp = "   import flash.events.Event;\n"
+        if imp not in src:
+            raise SystemExit("SoundManager has changed: import line not found. The fight music needs updating.")
+        src = src.replace(imp, imp + "   import flash.events.IOErrorEvent;\n", 1)
+    return src.replace(anchor, anchor + MUSIC, 1)
+
+
+def add_fight_call(src: str) -> str:
+    anchor = "      private function changeFightsStateHandler(param1:Event) : void\n      {\n"
+    if src.count(anchor) != 1:
+        raise SystemExit("Fight has changed: changeFightsStateHandler not found. The fight music needs updating.")
+    return src.replace(anchor, anchor + FIGHT_CALL, 1)
+
+
+def build(java: str, rel: str, tmp: Path, music: bool = False) -> dict:
     name = Path(rel).name
     orig = original(rel)
     (tmp / "in.swf").write_bytes(orig)
-    print(f"{name}: decompiling HandlerHttp ...")
+    print(f"{name}: decompiling HandlerHttp ..." + (" (and the fight music classes)" if music else ""))
     shutil.rmtree(tmp / "src", ignore_errors=True)
-    subprocess.run([java, "-Xmx2g", "-jar", JAR, "-selectclass", CLASS + "," + RM_CLASS + "," + SOCK_CLASS,
+    classes = [CLASS, RM_CLASS, SOCK_CLASS] + ([SOUND_CLASS, FIGHT_CLASS] if music else [])
+    subprocess.run([java, "-Xmx2g", "-jar", JAR, "-selectclass", ",".join(classes),
                     "-export", "script", str(tmp / "src"), str(tmp / "in.swf")],
                    check=True, capture_output=True, cwd=HERE)
     src = (tmp / "src" / "scripts" / "managers" / "network" / "HandlerHttp.as").read_text(encoding="utf-8")
@@ -822,6 +950,14 @@ def build(java: str, rel: str, tmp: Path) -> dict:
         replace += [SOCK_CLASS, str(tmp / "hooked_sock.as")]
     else:
         print(f"{name}: no HandlerSocket class; chat and fight messages are not hooked in this file")
+    if music:
+        scripts = tmp / "src" / "scripts"
+        snd = (scripts / "managers" / "SoundManager.as").read_text(encoding="utf-8")
+        (tmp / "music_sound.as").write_text(add_music(snd), encoding="utf-8")
+        fight = (scripts / "modules" / "fight" / "Fight.as").read_text(encoding="utf-8")
+        (tmp / "music_fight.as").write_text(add_fight_call(fight), encoding="utf-8")
+        replace += [SOUND_CLASS, str(tmp / "music_sound.as"), FIGHT_CLASS, str(tmp / "music_fight.as")]
+        print(f"{name}: fight music on")
     print(f"{name}: recompiling with the hook ...")
     (tmp / "out.swf").unlink(missing_ok=True)
     r = subprocess.run([java, "-Xmx2g", "-jar", JAR, "-replace", str(tmp / "in.swf"),
@@ -834,6 +970,8 @@ def build(java: str, rel: str, tmp: Path) -> dict:
     for ph in (PLACEHOLDER, PATTERNS):
         if not any(ph in p for p in found):
             sys.exit(f"{name}: the hooked file has no {ph} placeholder; something went wrong.")
+    if music and not any("jtFightMusic" in p for p in found):
+        sys.exit(f"{name}: the fight music is missing from the built file; something went wrong.")
     (HOOK_DIR / name).write_bytes(out)
     return {"file": name, "original_md5": md5(orig), "hooked_md5": md5(out)}
 
@@ -867,14 +1005,16 @@ def main() -> int:
         sys.exit(f"JPEXS not found at {FFDEC}")
     java = find_java()
     HOOK_DIR.mkdir(exist_ok=True)
+    music = fight_music_on()
+    print("Fight music (_Mods/mods/fight_music): " + ("on" if music else "off") + "\n")
     files = {}
     with tempfile.TemporaryDirectory() as tmp:
         for rel in RELS:
             if (GAME / "Pub1" / rel).exists():
-                files[rel] = build(java, rel, Path(tmp))
+                files[rel] = build(java, rel, Path(tmp), music)
     (HOOK_DIR / "hook.json").write_text(json.dumps({
         "files": files, "placeholder": PLACEHOLDER, "patterns_placeholder": PATTERNS,
-        "version": HOOK_VERSION}, indent=1), encoding="utf-8")
+        "version": HOOK_VERSION, "fight_music": music}, indent=1), encoding="utf-8")
     print(f"Done: {len(files)} file(s) in hook/. Run apply.bat to put them into the game.")
     return 0
 

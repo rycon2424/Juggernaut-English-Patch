@@ -135,3 +135,19 @@ In-game test 2026-12-12: works (log came in). Round 1 translated: 21 message pat
 205 server texts. Hook v11 fixes name logging (see SERVER_TEXTS.md). Round 2: 34 patterns,
 712 server texts. Next: apply.bat, play, collect.
 
+## Fight music (mod, added 2026-12-12)
+- The game still ships battle music (Pub1/images/swf/modules/sounds/fight1-4.mp3, 37-50 s each)
+  and battle background sounds (fightBg1/2/5/10.mp3, picked by fight size), but nothing starts
+  them. main_unity_flash.swf (2012) still has SoundManager.PlayFightSounds() with no caller in any
+  swf; main.swf / main_ui.swf no longer have the function at all. Leftovers still work: the
+  fight-volume slider (fight_snd_volume) and FinishFightSounds() (fade-out at the end of a fight,
+  also called when your character dies).
+- build_hook.py adds it back when _Mods/mods/fight_music/mod.json has "enabled": true:
+  SoundManager.jtFightMusic() (random track, never the same one twice in a row, chained until the
+  fight ends, background sound underneath) and a call at the start of
+  modules.fight.Fight.changeFightsStateHandler (InBattle and not BattleEnded). Own jt* names, so
+  the old unused PlayFightSounds() in main_unity_flash doesn't clash.
+- Switch off (or no _Mods folder): build_hook.py builds byte-identical files to before (checked).
+  hook.json records "fight_music". _Mods/mods/fight_music/rebuild.bat = build_hook + apply.
+- Built and checked in the cloud on the three original swfs (compiles, decompiles as written, the
+  apply.bat string replacement keeps it). Not yet heard in-game.

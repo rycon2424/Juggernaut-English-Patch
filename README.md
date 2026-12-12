@@ -14,7 +14,20 @@ consistent and style rules in `STYLE.md`.
 | Names and short labels (items, monsters, places, titles) | 31,882 | done |
 | Gameplay texts (quests, achievements, skills, effects) | 10,115 | done |
 | Long lore (item stories, bestiary legends) | 4,982 | done |
-| Server texts (quest and dialog texts from the server) | 334 so far | grows as you play |
+| Server texts (quest and dialog texts from the server) | 712 so far | grows as you play |
+| Server chat messages (fights, rewards, events) | 34 sentence patterns | grows as you play |
+
+## Screenshots
+
+A won fight: the battle screen, the combat log and the server's chat messages in English.
+
+![Victory screen and chat log in English](docs/screenshot_battle.png)
+
+The character screen and an item tooltip.
+
+![Character screen and inventory in English](docs/screenshot_inventory.png)
+
+Other players' names are blurred.
 
 ## Requirements
 
