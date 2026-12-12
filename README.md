@@ -14,8 +14,8 @@ consistent and style rules in `STYLE.md`.
 | Names and short labels (items, monsters, places, titles) | 31,882 | done |
 | Gameplay texts (quests, achievements, skills, effects) | 10,115 | done |
 | Long lore (item stories, bestiary legends) | 4,982 | done |
-| Server texts (quest and dialog texts from the server) | 712 so far | grows as you play |
-| Server chat messages (fights, rewards, events) | 34 sentence patterns | grows as you play |
+| Server texts (quest and dialog texts from the server) | 903 so far | grows as you play |
+| Server chat messages (fights, rewards, events) | 72 sentence patterns | grows as you play |
 
 ## Screenshots
 

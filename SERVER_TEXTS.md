@@ -127,6 +127,18 @@ Astral Gates, Sparks of Fury quest, puppeteer/meteorite quest); 712 server texts
 "Кукольник" = Puppeteer (round 1 said dollmaker; fixed). The collect script now drops
 fight.title and <md5>.macro_text lines written by hook versions before 11 (old Chrome.log lines).
 
+Round 3 (2026-12-12): 32 more patterns (66 now) and 189 texts (903 server texts now).
+Patterns now also apply to every server string, not just chat (jtWalk calls jtSysText since
+v11), so "action.error|...{1}&nbsp;с.." style lines with numbers get one pattern too. New
+chat lines: mushroom hunt, reputation gained, news, collections, achievements, faction
+heroes, group members' fights and loot, fountain, events started/ended, boxes opened, scroll
+announcements, epicness. Words hidden by the log mask ({w}) were guessed and added as single
+table entries (e.g. "Скверного" = Vile, "Освободителя болот" = Swamp Liberator, item kinds in
+the genitive for the Modification Scroll line). Item rank names in that line are still Russian.
+Popups ("common" = "action.error|text") are hooked like everything else; a popup still in Russian
+means its text is not translated yet, or apply.bat was not run after the round. Round 3b:
+number patterns for level and mastery messages (72 patterns).
+
 ## Files
 | File | What |
 |---|---|

@@ -152,6 +152,11 @@ def from_shared_objects() -> tuple[list[tuple[str, str]], list[str]]:
     return texts, starts
 
 
+def unmask(text: str) -> str:
+    """Logged links are "[[TYPE]]"; patterns may spell them "[[TYPE {1}]]"."""
+    return re.sub(r"\[\[([A-Z_]+)\]\]", r"[[\1 x]]", text)
+
+
 def main() -> int:
     if not LOG.exists():
         print(f"No {LOG.name} found in the game folder.")
@@ -201,7 +206,7 @@ def main() -> int:
     for field, text in found:
         if not text or text in done:
             continue
-        if field.startswith("_sys") and any(p.match(text) for p in pats):
+        if field.startswith("_sys") and any(p.match(unmask(text)) for p in pats):
             continue
         rec = captured.get(text)
         if rec is None:
@@ -210,7 +215,7 @@ def main() -> int:
         else:
             rec["seen"] += 1
     captured = {k: v for k, v in captured.items() if k not in done
-                and not (v["field"].startswith("_sys") and any(p.match(k) for p in pats))}
+                and not (v["field"].startswith("_sys") and any(p.match(unmask(k)) for p in pats))}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(captured, ensure_ascii=False, indent=1), encoding="utf-8")
     fields: dict[str, int] = {}

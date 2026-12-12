@@ -16,18 +16,18 @@
   },
   "images/swf/main.swf": {
    "original_md5": "f3ceb1dfab4a85813bcadf2767b3b299",
-   "patched_md5": "abec122411edf5bc2c12337012a32acd",
-   "table_print": "217e0b0830a7b8d0+5aedf964364b2d87"
+   "patched_md5": "a64626533fa1a3f9886459f07028414c",
+   "table_print": "217e0b0830a7b8d0+f2615c884a38f553"
   },
   "images/swf/main_ui.swf": {
    "original_md5": "40c52bb91f63b63589bf639b87eeeeb2",
-   "patched_md5": "280aa5ca23e5ab20c4cfeaac08d13bf8",
-   "table_print": "217e0b0830a7b8d0+9c99d669e1db6f8a"
+   "patched_md5": "ea985f026faa35945380fbb10a92c16e",
+   "table_print": "217e0b0830a7b8d0+73784a9b138658bc"
   },
   "images/swf/main_unity_flash.swf": {
    "original_md5": "084e5b5034cd3184301a76070bb3cd9e",
-   "patched_md5": "9de2f1cedd422ae7e16e9e934c4f1e6e",
-   "table_print": "217e0b0830a7b8d0+d80e9d871868a2d6"
+   "patched_md5": "015d7adfa2ed98098deb30623b38c8f6",
+   "table_print": "217e0b0830a7b8d0+ea7271e7de3aad73"
   },
   "images/swf/modules/avatar.swf": {
    "original_md5": "6edf6e408298c96f9878a203d542d098",

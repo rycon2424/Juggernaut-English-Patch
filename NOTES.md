@@ -133,7 +133,7 @@ SERVER_TEXTS.md ("Chat messages from the server"). First patterns are guesses fr
 screenshot; the next play session's log (`_sys.*`, `_syskeys`) shows the real format.
 In-game test 2026-12-12: works (log came in). Round 1 translated: 21 message patterns +
 205 server texts. Hook v11 fixes name logging (see SERVER_TEXTS.md). Round 2: 34 patterns,
-712 server texts. Next: apply.bat, play, collect.
+712 server texts. Round 3: 66 patterns, 903 server texts. Next: apply.bat, play, collect.
 
 ## Fight music (mod, added 2026-12-12)
 - The game still ships battle music (Pub1/images/swf/modules/sounds/fight1-4.mp3, 37-50 s each)
